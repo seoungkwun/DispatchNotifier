@@ -1,0 +1,43 @@
+package com.example.dispatchnotifier
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.preference.PreferenceManager
+
+class MainActivity : AppCompatActivity() {
+
+    private val SMS_PERMISSION = 101
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        val phoneEdit = findViewById<EditText>(R.id.phoneEdit)
+        val saveBtn = findViewById<Button>(R.id.saveBtn)
+
+        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        phoneEdit.setText(prefs.getString("target_phone", ""))
+
+        saveBtn.setOnClickListener {
+            val number = phoneEdit.text.toString().trim()
+            prefs.edit().putString("target_phone", number).apply()
+            Toast.makeText(this, "전송 번호 저장됨", Toast.LENGTH_SHORT).show()
+        }
+
+        checkSMSPermission()
+    }
+
+    private fun checkSMSPermission() {
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.SEND_SMS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS), SMS_PERMISSION)
+        }
+    }
+}

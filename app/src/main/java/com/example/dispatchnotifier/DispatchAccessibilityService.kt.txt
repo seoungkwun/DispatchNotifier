@@ -1,0 +1,41 @@
+package com.example.dispatchnotifier
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.telephony.SmsManager
+import android.view.accessibility.AccessibilityEvent
+import android.widget.Toast
+import androidx.preference.PreferenceManager
+
+class DispatchAccessibilityService : AccessibilityService() {
+
+    override fun onServiceConnected() {
+        startService(Intent(this, KeepAliveService::class.java))
+        Toast.makeText(this, "배차 감시 서비스 실행 중", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val text = event?.text?.joinToString(" ") ?: return
+
+        if (text.contains("배차가 접수되었습니다")) {
+            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+            val targetPhone = prefs.getString("target_phone", "") ?: ""
+            if (targetPhone.isNotEmpty()) {
+                sendSMS(targetPhone, "🚗 배차 접수됨\n\n$text")
+            }
+        }
+    }
+
+    private fun sendSMS(phone: String, message: String) {
+        try {
+            val sms = SmsManager.getDefault()
+            val parts = sms.divideMessage(message)
+            sms.sendMultipartTextMessage(phone, null, parts, null, null)
+            Toast.makeText(this, "문자 전송 완료 → $phone", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "전송 실패: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onInterrupt() {}
+}

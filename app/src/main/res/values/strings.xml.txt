@@ -1,0 +1,3 @@
+<resources>
+    <string name="app_name">배차 문자 알림</string>
+</resources>
